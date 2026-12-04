@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Webclaw Software Manager",
+        "title": "WebClaw Store",
         "width": 1120,
         "height": 720,
         "minWidth": 880,

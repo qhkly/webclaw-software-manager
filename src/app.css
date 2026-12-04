@@ -542,3 +542,19 @@ body { font-family: var(--font); background: #0d0d10; -webkit-font-smoothing: an
 .runtime-banner .rb-title { font-weight: 650; font-size: 13px; }
 .sc-warn { color: var(--warn-fg); }
 .sc-hint { margin-top: 2px; font-size: 11px; color: var(--warn-fg); }
+
+
+/* Desktop Store wallet — keep secondary to installation and catalog navigation. */
+.credits-panel {
+  flex-shrink: 0; padding: 10px; margin-top: 8px; border: .5px solid var(--border);
+  background: var(--surface); border-radius: 10px; color: var(--text);
+}
+.credits-heading { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
+.credits-label { color: var(--text-3); font-size: 11px; margin-top: 5px; }
+.credits-balances { font-size: 13px; font-weight: 650; overflow-wrap: anywhere; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.credits-balances small { display: block; font-size: 10px; font-weight: 500; color: var(--text-2); }
+.credits-refresh { border: 0; padding: 3px; display: flex; color: var(--text-2); background: transparent; border-radius: 5px; cursor: pointer; }
+.credits-refresh:hover { background: var(--surface-hover); }
+.credits-actions { display: flex; gap: 6px; margin-top: 9px; }
+.credits-actions .scan-btn { font-size: 11px; padding: 0 7px; height: 27px; white-space: nowrap; }
+.credits-actions .scan-btn:first-child { flex: 1; justify-content: center; }

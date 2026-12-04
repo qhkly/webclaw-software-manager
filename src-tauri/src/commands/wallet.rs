@@ -1,0 +1,95 @@
+//! Read-only paid wallet view. Never send desktop credentials to an arbitrary origin.
+use once_cell::sync::Lazy;
+use serde::{Deserialize, Serialize};
+use std::time::Duration;
+
+use super::auth::read_auth_data;
+
+const WALLET_URL: &str = "https://store.qhkly.com/api/v1/wallet/desktop";
+
+static HTTP: Lazy<reqwest::Client> = Lazy::new(|| {
+    reqwest::Client::builder()
+        .user_agent("webclaw-software-manager/0.1")
+        .timeout(Duration::from_secs(10))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .expect("wallet HTTP client")
+});
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WalletBalance {
+    currency: String,
+    amount_minor: i64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopWallet {
+    balances: Vec<WalletBalance>,
+    overdraft_usd: f64,
+}
+
+impl DesktopWallet {
+    fn is_valid(&self) -> bool {
+        self.overdraft_usd.is_finite()
+            && self.overdraft_usd >= 0.0
+            && self.balances.iter().all(|b| {
+                b.currency.len() == 3
+                    && b.currency.bytes().all(|c| c.is_ascii_uppercase())
+                    && b.amount_minor >= 0
+                    && b.amount_minor <= 9_007_199_254_740_991
+            })
+    }
+}
+
+#[tauri::command]
+pub async fn read_desktop_wallet() -> Result<DesktopWallet, String> {
+    let auth = read_auth_data().ok_or("wallet_login_required")?;
+    let response = HTTP
+        .get(WALLET_URL)
+        .bearer_auth(&auth.token)
+        .send()
+        .await
+        .map_err(|_| "wallet_unavailable")?;
+    if response.status() == reqwest::StatusCode::UNAUTHORIZED {
+        return Err("wallet_login_required".into());
+    }
+    if !response.status().is_success() {
+        return Err("wallet_unavailable".into());
+    }
+    let wallet: DesktopWallet = response.json().await.map_err(|_| "wallet_unavailable")?;
+    if !wallet.is_valid() {
+        return Err("wallet_unavailable".into());
+    }
+    if read_auth_data().map(|a| a.token) != Some(auth.token) {
+        return Err("wallet_account_changed".into());
+    }
+    Ok(wallet)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paid_balances_are_not_mixed_with_allowance() {
+        let wallet: DesktopWallet = serde_json::from_str(
+            r#"{"balances":[{"currency":"USD","amountMinor":500}],"overdraftUsd":0,"allowance":{"remaining":99}}"#,
+        ).unwrap();
+        assert!(wallet.is_valid());
+        assert_eq!(wallet.balances[0].amount_minor, 500);
+    }
+
+    #[test]
+    fn rejects_negative_and_malformed_balances() {
+        for json in [
+            r#"{"balances":[{"currency":"USD","amountMinor":-1}],"overdraftUsd":0}"#,
+            r#"{"balances":[{"currency":"???","amountMinor":1}],"overdraftUsd":0}"#,
+            r#"{"balances":[],"overdraftUsd":-1}"#,
+        ] {
+            let wallet: DesktopWallet = serde_json::from_str(json).unwrap();
+            assert!(!wallet.is_valid());
+        }
+    }
+}

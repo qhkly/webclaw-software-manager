@@ -281,6 +281,64 @@ function AccountArea({ auth, busy, onLogin, onLogout }) {
   );
 }
 
+const formatWalletMoney = (currency, minor) => {
+  try {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency, currencyDisplay: 'code' }).format(minor / 100);
+  } catch { return currency + ' ' + (minor / 100).toFixed(2); }
+};
+
+function CreditsPanel({ auth, onOpenExternal }) {
+  const account = auth?.logged_in ? auth.email : null;
+  const [wallet, setWallet] = React.useState(null);
+  const [refresh, setRefresh] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!account) { setWallet(null); return; }
+    let active = true;
+    setWallet({ account, status: 'loading' });
+    Promise.resolve(tauriInvoke('read_desktop_wallet')).then(data => {
+      if (!active) return;
+      if (!data || !Array.isArray(data.balances)) throw new Error('wallet_unavailable');
+      setWallet({ account, status: 'ready', data });
+    }).catch(() => {
+      if (active) setWallet({ account, status: 'unavailable' });
+    });
+    return () => { active = false; };
+  }, [account, refresh]);
+
+  // Read again when returning from the browser; no recurring polling.
+  React.useEffect(() => {
+    if (!account) return;
+    const reload = () => setRefresh(v => v + 1);
+    window.addEventListener('focus', reload);
+    return () => window.removeEventListener('focus', reload);
+  }, [account]);
+
+  const visible = account && wallet?.account === account ? wallet : null;
+  return (
+    <section className="credits-panel" aria-label="WebClaw Credits">
+      <div className="credits-heading"><strong>WebClaw Credits</strong>
+        {account && <button type="button" className="credits-refresh" title="刷新余额" aria-label="刷新余额" onClick={() => setRefresh(v => v + 1)}><MiniIcon name="refresh" size={13}/></button>}
+      </div>
+      <div className="credits-label">充值余额</div>
+      <div className="credits-balances" aria-live="polite">
+        {!account ? '登录后查看' : visible?.status === 'ready' ? (
+          <>
+            {visible.data.balances.length ? visible.data.balances.map((b, i) => (
+              <div key={b.currency + i}>{formatWalletMoney(b.currency, b.amountMinor)}</div>
+            )) : <div>0</div>}
+            {visible.data.overdraftUsd > 0 && <small>待补余额 {formatWalletMoney('USD', Math.round(visible.data.overdraftUsd * 100))}</small>}
+          </>
+        ) : visible?.status === 'unavailable' ? '暂时无法获取' : '读取中…'}
+      </div>
+      <div className="credits-actions">
+        <button type="button" className="scan-btn" onClick={() => onOpenExternal('https://store.qhkly.com/credits', 'WebClaw Credits')}>点数与充值</button>
+        <button type="button" className="scan-btn" onClick={() => onOpenExternal('https://store.qhkly.com/account', '账户与订单')}>订单</button>
+      </div>
+    </section>
+  );
+}
+
 function Shelf({ title, sub, items, more, onMore, selected, onSelect, onInstall, onUpgrade, onRecheck, onOpenExternal, entitlementOf }) {
   if (!items.length) return null;
   return (
@@ -708,8 +766,7 @@ function App() {
             <aside className="sidebar">
               <div className="sb-brand">
                 <div className="sb-logo"><ClawMark s={17}/></div>
-                <span className="sb-brand-name">WebClaw</span>
-                <span className="sb-brand-tag">商店</span>
+                <span className="sb-brand-name">WebClaw Store</span>
               </div>
               <div className="sb-search">
                 <span className="search-symbol"><MiniIcon name="search" size={14}/></span>
@@ -735,6 +792,7 @@ function App() {
                   <span className="ni-ico"><MiniIcon name="check" size={16}/></span><span className="ni-label">已安装</span>
                 </div>
               </div>
+              <CreditsPanel auth={auth} onOpenExternal={onOpenExternal}/>
               <div className="sb-foot">
                 <div className="source-pill">
                   <span className={`sp-dot ${scriptsState === 'warn' ? 'warn' : ''}`}/>
