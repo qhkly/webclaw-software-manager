@@ -287,6 +287,14 @@ const formatWalletMoney = (currency, minor) => {
   } catch { return currency + ' ' + (minor / 100).toFixed(2); }
 };
 
+const formatWalletQ = (quota) => {
+  if (!Number.isSafeInteger(quota)) return null;
+  const n = BigInt(quota < 0 ? -quota : quota);
+  const whole = n / BigInt(500000);
+  const fraction = ((n % BigInt(500000)) * BigInt(2)).toString().padStart(6, '0').replace(/0+$/, '');
+  return (quota < 0 ? '-' : '') + whole.toString() + (fraction ? '.' + fraction : '') + ' Q';
+};
+
 function CreditsPanel({ auth, onOpenExternal }) {
   const account = auth?.logged_in ? auth.email : null;
   const [wallet, setWallet] = React.useState(null);
@@ -324,10 +332,18 @@ function CreditsPanel({ auth, onOpenExternal }) {
       <div className="credits-balances" aria-live="polite">
         {!account ? '登录后查看' : visible?.status === 'ready' ? (
           <>
-            {visible.data.balances.length ? visible.data.balances.map((b, i) => (
-              <div key={b.currency + i}>{formatWalletMoney(b.currency, b.amountMinor)}</div>
-            )) : <div>0</div>}
-            {visible.data.overdraftUsd > 0 && <small>待补余额 {formatWalletMoney('USD', Math.round(visible.data.overdraftUsd * 100))}</small>}
+            {Number.isSafeInteger(visible.data.prepaidQuota) ? (
+              <>
+                <div>{formatWalletQ(Math.max(0, visible.data.prepaidQuota))}</div>
+                {visible.data.prepaidQuota < 0 && <small>待补额度 {formatWalletQ(-visible.data.prepaidQuota)}</small>}
+                <small>1 Q 对应 1 美元的 AI 服务计价价值</small>
+              </>
+            ) : <small>暂时无法获取 Q 点数</small>}
+            {visible.data.balances.length > 0 && (
+              <details><summary>原币余额（对账参考）</summary>
+                {visible.data.balances.map((b, i) => <small key={b.currency + i}>{formatWalletMoney(b.currency, b.amountMinor)}</small>)}
+              </details>
+            )}
           </>
         ) : visible?.status === 'unavailable' ? '暂时无法获取' : '读取中…'}
       </div>

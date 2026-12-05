@@ -28,12 +28,17 @@ pub struct WalletBalance {
 pub struct DesktopWallet {
     balances: Vec<WalletBalance>,
     overdraft_usd: f64,
+    #[serde(default)]
+    prepaid_quota: Option<i64>,
 }
 
 impl DesktopWallet {
     fn is_valid(&self) -> bool {
         self.overdraft_usd.is_finite()
             && self.overdraft_usd >= 0.0
+            && self.prepaid_quota.map_or(true, |q| {
+                (-9_007_199_254_740_991..=9_007_199_254_740_991).contains(&q)
+            })
             && self.balances.iter().all(|b| {
                 b.currency.len() == 3
                     && b.currency.bytes().all(|c| c.is_ascii_uppercase())
@@ -79,6 +84,32 @@ mod tests {
         ).unwrap();
         assert!(wallet.is_valid());
         assert_eq!(wallet.balances[0].amount_minor, 500);
+    }
+
+    #[test]
+    fn authoritative_quota_is_optional_and_signed() {
+        for (json, expected, valid) in [
+            (r#"{"balances":[],"overdraftUsd":0}"#, None, true),
+            (
+                r#"{"balances":[],"overdraftUsd":0,"prepaidQuota":2500000}"#,
+                Some(2500000),
+                true,
+            ),
+            (
+                r#"{"balances":[],"overdraftUsd":0.01,"prepaidQuota":-5000}"#,
+                Some(-5000),
+                true,
+            ),
+            (
+                r#"{"balances":[],"overdraftUsd":0,"prepaidQuota":9007199254740992}"#,
+                Some(9007199254740992),
+                false,
+            ),
+        ] {
+            let wallet: DesktopWallet = serde_json::from_str(json).unwrap();
+            assert_eq!(wallet.prepaid_quota, expected);
+            assert_eq!(wallet.is_valid(), valid);
+        }
     }
 
     #[test]
