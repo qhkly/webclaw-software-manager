@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Webclaw Software Manager",
+  "productName": "WebClaw Store",
   "version": "0.1.0",
   "identifier": "com.land007.webclaw-software-manager",
   "build": {
@@ -35,8 +35,8 @@
     "active": true,
     "targets": "all",
     "category": "DeveloperTool",
-    "shortDescription": "Webclaw 跨平台软件管理器",
-    "longDescription": "按当前平台展示可用软件，支持安装、检测版本、检查更新与离线 manifest 回退。",
+    "shortDescription": "WebClaw Store — 跨平台软件商店",
+    "longDescription": "WebClaw Store：发现、安装和更新软件，管理账户及 AI 服务额度。",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

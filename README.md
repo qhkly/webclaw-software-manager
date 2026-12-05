@@ -1,6 +1,6 @@
-# webclaw-software-manager
+# WebClaw Store
 
-WebClaw 跨平台软件商店。基于 Tauri 2 + React（无构建工具），同一个二进制在容器、macOS、Windows 上展示各自平台的可安装软件，支持一键安装与升级。
+WebClaw Store 跨平台软件商店。基于 Tauri 2 + React（无构建工具），同一个二进制在容器、macOS、Windows 上展示各自平台的可安装软件，支持一键安装与升级。
 
 ## 功能概览
 
