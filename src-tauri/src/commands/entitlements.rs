@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use super::auth::{clear_auth_data, read_auth_data, store_base_url};
+use super::auth::{read_auth_data, store_base_url};
 
 static HTTP: Lazy<reqwest::Client> = Lazy::new(|| {
     reqwest::Client::builder()
@@ -128,11 +128,12 @@ pub async fn refresh_entitlements() -> Result<Option<EntitlementSnapshot>, Strin
         }
     };
 
-    if response.status() == reqwest::StatusCode::UNAUTHORIZED {
-        // token 失效了，别留着让后续每次请求都吃 401
-        clear_auth_data()?;
+    // The Store entitlement endpoint is not the authentication authority.
+    // A rejected entitlement request must not delete the Platform login.
+    // Never return cached entitlements on an authorization failure.
+    if matches!(response.status().as_u16(), 401 | 403) {
         clear_entitlements_cache();
-        return Ok(None);
+        return Err("Store 权益验证失败，请稍后重试；登录状态未变更".into());
     }
     if !response.status().is_success() {
         return match read_cache() {

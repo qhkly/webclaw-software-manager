@@ -603,6 +603,7 @@ function App() {
         setAuth(await tauriInvoke('auth_status'));
       }
     } catch (error) {
+      setEntitlements(null);
       addLog(`获取权益失败：${stringifyError(error)}`, 'err');
     }
   }, [addLog]);
