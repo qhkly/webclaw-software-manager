@@ -765,7 +765,7 @@ function App() {
           <div className="body">
             <aside className="sidebar">
               <div className="sb-brand">
-                <div className="sb-logo"><ClawMark s={17}/></div>
+                <img className="sb-logo sb-store-logo" src="assets/store-logo.png" alt=""/>
                 <span className="sb-brand-name">WebClaw Store</span>
               </div>
               <div className="sb-search">

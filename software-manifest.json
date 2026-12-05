@@ -1219,8 +1219,8 @@
     },
     {
       "id": "webclaw-software-manager",
-      "name": "Software Manager",
-      "name_zh": "WebClaw 软件管理器",
+      "name": "WebClaw Store",
+      "name_zh": "WebClaw Store",
       "category": "system",
       "group": "system",
       "risk": "low",

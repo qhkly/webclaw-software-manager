@@ -558,3 +558,5 @@ body { font-family: var(--font); background: #0d0d10; -webkit-font-smoothing: an
 .credits-actions { display: flex; gap: 6px; margin-top: 9px; }
 .credits-actions .scan-btn { font-size: 11px; padding: 0 7px; height: 27px; white-space: nowrap; }
 .credits-actions .scan-btn:first-child { flex: 1; justify-content: center; }
+
+.sb-store-logo { display: block; object-fit: contain; background: none; box-shadow: none; }
