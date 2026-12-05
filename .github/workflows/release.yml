@@ -59,8 +59,8 @@ jobs:
         run: |
           version=$(python3 -c "import json; print(json.load(open('package.json'))['version'])")
           ditto -c -k --sequesterRsrc --keepParent \
-            "src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Webclaw Software Manager.app" \
-            "src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Webclaw Software Manager_${version}_arm64.app.zip"
+            "src-tauri/target/aarch64-apple-darwin/release/bundle/macos/WebClaw Store.app" \
+            "src-tauri/target/aarch64-apple-darwin/release/bundle/macos/WebClaw Store_${version}_arm64.app.zip"
 
       - name: Upload release assets
         if: startsWith(github.ref, 'refs/tags/')
@@ -121,8 +121,8 @@ jobs:
         run: |
           version=$(python3 -c "import json; print(json.load(open('package.json'))['version'])")
           ditto -c -k --sequesterRsrc --keepParent \
-            "src-tauri/target/x86_64-apple-darwin/release/bundle/macos/Webclaw Software Manager.app" \
-            "src-tauri/target/x86_64-apple-darwin/release/bundle/macos/Webclaw Software Manager_${version}_x64.app.zip"
+            "src-tauri/target/x86_64-apple-darwin/release/bundle/macos/WebClaw Store.app" \
+            "src-tauri/target/x86_64-apple-darwin/release/bundle/macos/WebClaw Store_${version}_x64.app.zip"
 
       - name: Upload release assets
         if: startsWith(github.ref, 'refs/tags/')
