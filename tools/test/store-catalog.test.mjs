@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import '../../src/store-catalog.js';
 const match = globalThis.resolveStoreLocalItem;
 const action = globalThis.storeLocalAction;
@@ -16,4 +17,16 @@ test('only local supported state enables native install or upgrade', () => {
     assert.equal(action({state}),expected);
   }
   assert.equal(action(null),'external');
+});
+
+test('product artwork uses safe canonical slug paths and all 22 bundled PNGs', () => {
+  const sources = globalThis.storeProductIconSources;
+  assert.deepEqual(sources('../evil'), []);
+  assert.deepEqual(sources('https://evil.example'), []);
+  assert.deepEqual(sources('ccdub'), ['assets/product-icons/ccdub.png','https://store.qhkly.com/products/normalized/ccdub.png']);
+  const dir = new URL('../../src/assets/product-icons/', import.meta.url);
+  const files = readdirSync(dir).filter(name => name.endsWith('.png'));
+  assert.equal(files.length,22);
+  assert.ok(!files.includes('software-manager.png'));
+  for (const file of files) assert.equal(readFileSync(new URL(file,dir)).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
 });

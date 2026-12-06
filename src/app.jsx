@@ -363,6 +363,14 @@ function CreditsPanel({ auth, onOpenExternal }) {
 }
 
 // Published Store products are independent of the machine's installable tool manifest.
+const CatalogProductIcon = ({ product, local }) => {
+  const sources = [...globalThis.storeProductIconSources(product.slug), ...(local?.iconUrl ? [local.iconUrl] : [])];
+  const [index, setIndex] = React.useState(0);
+  return index < sources.length
+    ? <img className="catalog-glyph catalog-local-icon" src={sources[index]} alt="" onError={() => setIndex(i => i + 1)}/>
+    : <span className="catalog-glyph">{String(product.icon || product.name).slice(0, 3)}</span>;
+};
+
 function PublicStoreCatalog({ query, onOpenExternal, items, onInstall, onUpgrade, entitlementOf }) {
   const [state, setState] = React.useState({ status: 'loading', products: [] });
   const [attempt, setAttempt] = React.useState(0);
@@ -437,9 +445,7 @@ function PublicStoreCatalog({ query, onOpenExternal, items, onInstall, onUpgrade
             external: zh ? '官网获取' : 'Get from website',
           };
           return <article className="catalog-product" key={product.slug}>
-            <div className="catalog-product-top">{local?.iconUrl
-              ? <img className="catalog-glyph catalog-local-icon" src={local.iconUrl} alt=""/>
-              : <span className="catalog-glyph">{String(product.icon || product.name).slice(0, 3)}</span>}
+            <div className="catalog-product-top"><CatalogProductIcon key={product.slug} product={product} local={local}/>
               <div><strong>{product.name}</strong><div className="catalog-sub">{categoryName(product.category)}</div></div></div>
             <p>{product.tagline}</p>
             <div className="catalog-local-state"><span>{labels[action]}</span>{local?.installed_version && <span>{local.installed_version}</span>}{entitlement && <span>{zh ? '已拥有权益' : 'Entitled'}</span>}</div>

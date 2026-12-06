@@ -12,3 +12,10 @@ globalThis.storeLocalAction = item => {
   if (item.state === 'runtime_outdated' || item.state === 'unsupported') return 'unsupported';
   return 'checking';
 };
+
+// Same stable slug and normalized artwork path as the official Store.
+// Bundled copies are synced from its source, so first paint works offline.
+globalThis.storeProductIconSources = slug => {
+  if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return [];
+  return ['assets/product-icons/' + slug + '.png', 'https://store.qhkly.com/products/normalized/' + slug + '.png'];
+};
