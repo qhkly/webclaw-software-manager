@@ -332,7 +332,7 @@ function CreditsPanel({ auth, onOpenExternal }) {
   const visible = account && wallet?.account === account ? wallet : null;
   return (
     <section className="credits-panel" aria-label="WebClaw Credits">
-      <div className="credits-heading"><strong>WebClaw Credits</strong>
+      <div className="credits-heading"><div className="credits-brand"><img src="assets/webclaw-credits.png" alt=""/><strong>WebClaw Credits</strong></div>
         {account && <button type="button" className="credits-refresh" title="刷新余额" aria-label="刷新余额" onClick={() => setRefresh(v => v + 1)}><MiniIcon name="refresh" size={13}/></button>}
       </div>
       <div className="credits-label">充值余额</div>

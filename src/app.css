@@ -578,3 +578,6 @@ body { font-family: var(--font); background: #0d0d10; -webkit-font-smoothing: an
 .catalog-local-icon { object-fit: contain; background: transparent; }
 .catalog-local-state { display:flex; flex-wrap:wrap; gap:6px 10px; color:var(--text-2); font-size:12px; }
 .catalog-product-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+
+.credits-brand { display:flex; align-items:center; gap:6px; min-width:0; }
+.credits-brand img { width:24px; height:24px; object-fit:contain; flex-shrink:0; }
