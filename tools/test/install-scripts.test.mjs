@@ -22,7 +22,7 @@ const EXPECTED_DEB_PREFIX = productName.replaceAll(' ', '.');
 const LEGACY_PKG = 'webclaw-software-manager';
 
 // 从脚本中提取 derive_names() 并真实执行，校验推导结果与 productName 一致。
-function deriveViaBash(scriptPath) {
+function deriveViaBash(scriptPath, configPath = "src-tauri/tauri.conf.json") {
   const extracted = execFileSync(
     'sed',
     ['-n', '/^derive_names()/,/^}/p', scriptPath],
@@ -37,7 +37,7 @@ function deriveViaBash(scriptPath) {
       '-c',
       `set -euo pipefail
 source ${JSON.stringify(fnFile)}
-derive_names src-tauri/tauri.conf.json
+derive_names "${configPath}"
 printf '%s\\n%s\\n%s\\n' "$PKG_NAME" "$DEB_PREFIX" "$PRODUCT_NAME"`,
     ],
     { cwd: ROOT, encoding: 'utf8' },
@@ -100,4 +100,22 @@ test('当前 productName 与旧包名不同时才需要升级路径，推导逻�
     assert.notEqual(EXPECTED_PKG, LEGACY_PKG);
   }
   assert.equal(pkg, EXPECTED_PKG);
+});
+
+test('deployed scripts work without the source configuration', () => {
+  for (const script of [INSTALL, UNINSTALL]) {
+    const result = deriveViaBash(script, '/nonexistent/tauri.conf.json');
+    assert.equal(result.product, productName);
+    assert.equal(result.pkg, EXPECTED_PKG);
+    assert.equal(result.debPrefix, EXPECTED_DEB_PREFIX);
+  }
+});
+
+test('legacy artifact is supported without removing the old package prematurely', () => {
+  const script = readFileSync(INSTALL, 'utf8');
+  assert.ok(script.includes('Webclaw.Software.Manager_'));
+  assert.ok(script.includes('dpkg-deb -f "$DEB_PATH" Package'));
+  assert.ok(script.includes('dpkg --compare-versions "$INSTALLED_VERSION" ge "$ACTUAL_VERSION"'));
+  assert.ok(script.indexOf('dpkg --compare-versions') < script.indexOf('sudo dpkg -r "$LEGACY_PKG_NAME"'));
+  assert.ok(script.includes('[ "$ACTUAL_PKG" = "$PKG_NAME" ]'));
 });

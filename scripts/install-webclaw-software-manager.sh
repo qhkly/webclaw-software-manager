@@ -22,7 +22,12 @@ derive_names() {
     if [ -z "$conf_path" ]; then
         conf_path="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/src-tauri/tauri.conf.json"
     fi
-    PRODUCT_NAME=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['productName'])" "$conf_path")
+    # Deployed /opt/install-scripts does not contain the source checkout.
+    if [ -f "$conf_path" ]; then
+        PRODUCT_NAME=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['productName'])" "$conf_path")
+    else
+        PRODUCT_NAME="WebClaw Store"
+    fi
     if [ -z "$PRODUCT_NAME" ]; then
         echo "[ERROR] 无法从 tauri.conf.json 读取 productName" >&2
         return 1
@@ -34,7 +39,8 @@ derive_names
 
 # 已安装时仅在非升级调用下跳过（FORCE_UPGRADE=1 时强制重装）
 if [ "${FORCE_UPGRADE:-0}" != "1" ] && \
-   dpkg -s "$PKG_NAME" 2>/dev/null | grep -q "Status: install ok installed"; then
+   { dpkg -s "$PKG_NAME" 2>/dev/null | grep -q "Status: install ok installed" ||
+     dpkg -s "$LEGACY_PKG_NAME" 2>/dev/null | grep -q "Status: install ok installed"; }; then
     echo "[INFO] $PKG_NAME 已安装，跳过"
     exit 0
 fi
@@ -71,13 +77,33 @@ DOWNLOAD_URL="https://github.com/qhkly/webclaw-software-manager/releases/downloa
 echo "[INFO] 下载: ${DOWNLOAD_URL}"
 
 TMP_DIR=$(mktemp -d)
-curl -fsSL --progress-bar -L "$DOWNLOAD_URL" -o "${TMP_DIR}/webclaw-software-manager.deb"
+trap 'rm -rf "$TMP_DIR"' EXIT
+DEB_PATH="${TMP_DIR}/webclaw-software-manager.deb"
+# Prefer the new artifact; the latest published version may still use the old name.
+if ! curl -fsSL --progress-bar -L "$DOWNLOAD_URL" -o "$DEB_PATH"; then
+    curl -fsSL --progress-bar -L "https://github.com/qhkly/webclaw-software-manager/releases/download/v${LATEST_TAG}/Webclaw.Software.Manager_${LATEST_TAG}_${DEB_ARCH}.deb" -o "$DEB_PATH"
+fi
+ACTUAL_PKG=$(dpkg-deb -f "$DEB_PATH" Package)
+if [ "$ACTUAL_PKG" != "$PKG_NAME" ] && [ "$ACTUAL_PKG" != "$LEGACY_PKG_NAME" ]; then
+    echo "[ERROR] Unexpected package: $ACTUAL_PKG" >&2
+    exit 1
+fi
 
+# Never reinstall the legacy app alongside an already installed new app.
+if [ "$ACTUAL_PKG" = "$LEGACY_PKG_NAME" ] && dpkg -s "$PKG_NAME" 2>/dev/null | grep -q "Status: install ok installed"; then
+    echo "[INFO] New package already installed; legacy artifact skipped"
+    exit 0
+fi
+ACTUAL_VERSION=$(dpkg-deb -f "$DEB_PATH" Version)
 echo "[INFO] 安装 deb 包..."
-sudo dpkg -i "${TMP_DIR}/webclaw-software-manager.deb" || sudo apt-get install -fy
+sudo dpkg -i "$DEB_PATH" || sudo apt-get install -fy
+# apt repair can succeed without installing the requested package.
+dpkg -s "$ACTUAL_PKG" | grep -q "Status: install ok installed"
+INSTALLED_VERSION=$(dpkg-query -W -f='${Version}' "$ACTUAL_PKG")
+dpkg --compare-versions "$INSTALLED_VERSION" ge "$ACTUAL_VERSION"
 
 # 旧包升级兼容：更名后新包（PKG_NAME）与旧包（LEGACY_PKG_NAME）并存，安装成功后移除旧包
-if [ "$PKG_NAME" != "$LEGACY_PKG_NAME" ] && dpkg -s "$LEGACY_PKG_NAME" >/dev/null 2>&1; then
+if [ "$PKG_NAME" != "$LEGACY_PKG_NAME" ] && [ "$ACTUAL_PKG" = "$PKG_NAME" ] && dpkg -s "$LEGACY_PKG_NAME" >/dev/null 2>&1; then
     echo "[INFO] 检测到旧包 $LEGACY_PKG_NAME，移除以完成升级"
     sudo dpkg -r "$LEGACY_PKG_NAME" 2>/dev/null || true
 fi
