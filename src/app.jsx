@@ -308,8 +308,15 @@ function CreditsPanel({ auth, onOpenExternal }) {
       if (!active) return;
       if (!data || !Array.isArray(data.balances)) throw new Error('wallet_unavailable');
       setWallet({ account, status: 'ready', data });
-    }).catch(() => {
-      if (active) setWallet({ account, status: 'unavailable' });
+    }).catch(error => {
+      if (active) {
+        const code = typeof error === 'string' ? error : error?.message;
+        const reason = code === 'wallet_timeout' || code === 'wallet_network_error' ? '网络连接异常，请刷新'
+          : code === 'wallet_http_401' || code === 'wallet_http_403' || code === 'wallet_login_required' ? '账户验证失败，请重新登录'
+          : code === 'wallet_invalid_response' ? '余额数据异常，请刷新'
+          : '暂时无法获取，请刷新';
+        setWallet({ account, status: 'unavailable', reason });
+      }
     });
     return () => { active = false; };
   }, [account, refresh]);
@@ -345,7 +352,7 @@ function CreditsPanel({ auth, onOpenExternal }) {
               </details>
             )}
           </>
-        ) : visible?.status === 'unavailable' ? '暂时无法获取' : '读取中…'}
+        ) : visible?.status === 'unavailable' ? visible.reason : '读取中…'}
       </div>
       <div className="credits-actions">
         <button type="button" className="scan-btn" onClick={() => onOpenExternal('https://store.qhkly.com/credits', 'WebClaw Credits')}>点数与充值</button>

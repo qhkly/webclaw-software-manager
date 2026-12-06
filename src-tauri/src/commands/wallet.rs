@@ -10,7 +10,7 @@ const WALLET_URL: &str = "https://store.qhkly.com/api/v1/wallet/desktop";
 static HTTP: Lazy<reqwest::Client> = Lazy::new(|| {
     reqwest::Client::builder()
         .user_agent("webclaw-software-manager/0.1")
-        .timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(20))
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .expect("wallet HTTP client")
@@ -56,16 +56,22 @@ pub async fn read_desktop_wallet() -> Result<DesktopWallet, String> {
         .bearer_auth(&auth.token)
         .send()
         .await
-        .map_err(|_| "wallet_unavailable")?;
-    if response.status() == reqwest::StatusCode::UNAUTHORIZED {
-        return Err("wallet_login_required".into());
-    }
+        .map_err(|err| {
+            if err.is_timeout() {
+                "wallet_timeout"
+            } else {
+                "wallet_network_error"
+            }
+        })?;
     if !response.status().is_success() {
-        return Err("wallet_unavailable".into());
+        return Err(format!("wallet_http_{}", response.status().as_u16()));
     }
-    let wallet: DesktopWallet = response.json().await.map_err(|_| "wallet_unavailable")?;
+    let wallet: DesktopWallet = response
+        .json()
+        .await
+        .map_err(|_| "wallet_invalid_response")?;
     if !wallet.is_valid() {
-        return Err("wallet_unavailable".into());
+        return Err("wallet_invalid_response".into());
     }
     if read_auth_data().map(|a| a.token) != Some(auth.token) {
         return Err("wallet_account_changed".into());
@@ -121,6 +127,23 @@ mod tests {
         ] {
             let wallet: DesktopWallet = serde_json::from_str(json).unwrap();
             assert!(!wallet.is_valid());
+        }
+    }
+}
+
+#[cfg(test)]
+mod live_wallet_probe {
+    use super::*;
+    #[tokio::test]
+    #[ignore = "Manual read-only check using the current local Store session"]
+    async fn current_session_wallet() {
+        match read_desktop_wallet().await {
+            Ok(wallet) => println!(
+                "LIVE wallet authenticated; Q quota present: {}; original-currency rows: {}",
+                wallet.prepaid_quota.is_some(),
+                wallet.balances.len()
+            ),
+            Err(error) => panic!("LIVE wallet error: {}", error),
         }
     }
 }
