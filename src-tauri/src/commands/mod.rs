@@ -7,3 +7,5 @@ pub mod software;
 pub mod supervisor;
 
 pub mod wallet;
+
+pub mod store_catalog;

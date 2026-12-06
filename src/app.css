@@ -560,3 +560,17 @@ body { font-family: var(--font); background: #0d0d10; -webkit-font-smoothing: an
 .credits-actions .scan-btn:first-child { flex: 1; justify-content: center; }
 
 .sb-store-logo { display: block; object-fit: contain; background: none; box-shadow: none; }
+
+/* The public product catalog uses the same live data as the website. */
+.catalog-toolbar { display:flex; align-items:center; gap:10px; margin:0 0 16px; }
+.catalog-toolbar > div { flex:1; min-width:0; }
+.catalog-toolbar select { border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); padding:6px; }
+.catalog-sub { color:var(--text-2); font-size:12px; margin-top:4px; }
+.catalog-filters { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 16px; }
+.catalog-filter { padding:6px 10px; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--text); cursor:pointer; }
+.catalog-filter.active { color:var(--accent); border-color:var(--accent); font-weight:600; }
+.catalog-product { display:flex; flex-direction:column; gap:12px; min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:15px; }
+.catalog-product-top { display:flex; align-items:center; gap:12px; }
+.catalog-glyph { display:grid; place-items:center; width:46px; height:46px; flex-shrink:0; border-radius:10px; background:var(--surface-hover); font-weight:700; color:var(--text-2); }
+.catalog-product p { flex:1; font-size:13px; margin:0; color:var(--text-2); line-height:1.5; overflow-wrap:anywhere; }
+.catalog-product-bottom { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; font-size:12px; font-weight:600; }

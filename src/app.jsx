@@ -362,6 +362,66 @@ function CreditsPanel({ auth, onOpenExternal }) {
   );
 }
 
+// Published Store products are independent of the machine's installable tool manifest.
+function PublicStoreCatalog({ query, onOpenExternal }) {
+  const [state, setState] = React.useState({ status: 'loading', products: [] });
+  const [attempt, setAttempt] = React.useState(0);
+  const [category, setCategory] = React.useState('');
+  const [locale, setLocale] = React.useState(() => navigator.language?.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en');
+  const zh = locale === 'zh-CN';
+  React.useEffect(() => {
+    let active = true;
+    setState({ status: 'loading', products: [] });
+    Promise.resolve().then(() => tauriInvoke('read_store_catalog', { locale })).then(data => {
+      if (!data || !Array.isArray(data.products)) throw new Error('catalog_invalid_response');
+      if (active) setState({ status: 'ready', products: data.products });
+    }).catch(() => {
+      if (active) setState({ status: 'error', products: [] });
+    });
+    return () => { active = false; };
+  }, [attempt, locale]);
+  const categories = [...new Set(state.products.map(p => p.category))];
+  const categoryName = key => (zh ? GROUP_META[key]?.label : ({ ai: 'AI', dev: 'Development', social: 'Communication', media: 'Media', graphics: 'Design', network: 'Network', office: 'Productivity' })[key]) || key;
+  const visible = state.products.filter(p => (!category || p.category === category) &&
+    [p.name, p.tagline, p.slug, categoryName(p.category), ...(p.tags || [])].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  const priceText = product => {
+    const currency = zh ? 'CNY' : 'USD';
+    const rows = product.plans.flatMap(plan => plan.billingCycle === 'free' ? [] : plan.prices.filter(p => p.amountMinor > 0).map(p => ({ ...p, cycle: plan.billingCycle })));
+    const preferred = rows.filter(p => p.currency === currency);
+    const chosen = preferred.length ? preferred : rows.filter(p => p.currency === (zh ? 'USD' : 'CNY'));
+    const monthly = chosen.filter(p => p.cycle === 'monthly');
+    const options = monthly.length ? monthly : chosen;
+    const price = options.reduce((min, p) => !min || p.amountMinor < min.amountMinor ? p : min, null);
+    const free = product.freePlans?.length ? (zh ? '有免费版' : 'Free tier') : '';
+    if (!price) return free || (zh ? '查看官网' : 'See website');
+    const cycle = ({monthly: zh ? '/月' : '/mo', yearly: zh ? '/年' : '/yr', lifetime: ''})[price.cycle] || '';
+    const amount = new Intl.NumberFormat(locale, { style: 'currency', currency: price.currency }).format(price.amountMinor / 100);
+    return [free, amount + cycle].filter(Boolean).join(' · ');
+  };
+  return <section className="public-catalog">
+    <div className="catalog-toolbar">
+      <div><strong>{zh ? 'WebClaw 软件目录' : 'WebClaw catalog'}</strong><div className="catalog-sub">{zh ? '与官网同步的产品、价格和购买入口' : 'Live products, prices and purchase links from the website'}</div></div>
+      <select aria-label="目录语言" value={locale} onChange={e => { setCategory(''); setLocale(e.target.value); }}><option value="zh-CN">简体中文</option><option value="en">English</option></select>
+      <button className="scan-btn" onClick={() => setAttempt(v => v + 1)}>{zh ? '刷新' : 'Refresh'}</button>
+    </div>
+    {state.status === 'loading' ? <div className="empty"><div className="t">{zh ? '正在读取商店目录…' : 'Loading catalog…'}</div></div>
+      : state.status === 'error' ? <div className="empty"><div className="t">{zh ? '暂时无法读取商店目录' : 'Catalog unavailable'}</div><button className="scan-btn" onClick={() => setAttempt(v => v + 1)}>{zh ? '重试' : 'Retry'}</button></div>
+      : <>
+        <div className="catalog-filters">
+          <button className={!category ? 'catalog-filter active' : 'catalog-filter'} onClick={() => setCategory('')}>{zh ? '全部' : 'All'}</button>
+          {categories.map(key => <button key={key} className={category === key ? 'catalog-filter active' : 'catalog-filter'} onClick={() => setCategory(key)}>{categoryName(key)}</button>)}
+          <span className="catalog-sub">{visible.length} {zh ? '个产品' : 'products'}</span>
+        </div>
+        <div className="shelf-grid">{visible.map(product => <article className="catalog-product" key={product.slug}>
+          <div className="catalog-product-top"><span className="catalog-glyph">{String(product.icon || product.name).slice(0, 3)}</span><div><strong>{product.name}</strong><div className="catalog-sub">{categoryName(product.category)}</div></div></div>
+          <p>{product.tagline}</p>
+          <div className="catalog-product-bottom"><span>{priceText(product)}</span><button className="scan-btn" onClick={() => onOpenExternal('https://store.qhkly.com/' + (zh ? 'zh-cn' : 'en') + '/products/' + encodeURIComponent(product.slug), product.name)}>{zh ? '详情与获取' : 'View product'}</button></div>
+        </article>)}</div>
+        {!visible.length && <div className="empty"><div className="t">{zh ? '没有找到相关软件' : 'No matching products'}</div></div>}
+      </>}
+  </section>;
+}
+
 function Shelf({ title, sub, items, more, onMore, selected, onSelect, onInstall, onUpgrade, onRecheck, onOpenExternal, entitlementOf }) {
   if (!items.length) return null;
   return (
@@ -395,7 +455,7 @@ function App() {
   const [platform, setPlatform] = React.useState(null);
   const [manifestSource, setManifestSource] = React.useState('');
   const [items, setItems] = React.useState([]);
-  const [section, setSection] = React.useState('featured');
+  const [section, setSection] = React.useState('catalog');
   const [query, setQuery] = React.useState('');
   const [selected, setSelected] = React.useState(new Set());
   const [modal, setModal] = React.useState(null);
@@ -731,6 +791,7 @@ function App() {
   };
 
   const sectionTitle = q ? '搜索结果'
+    : section === 'catalog' ? '软件商店'
     : section === 'featured' ? '精选'
     : section === 'updates' ? '需要更新'
     : section === 'installed' ? '已安装'
@@ -738,7 +799,9 @@ function App() {
 
   const commonShelfProps = { selected, onSelect, onInstall, onUpgrade, onRecheck, onOpenExternal, entitlementOf };
   let content;
-  if (!inited) {
+  if (section === 'catalog') {
+    content = <PublicStoreCatalog query={query} onOpenExternal={onOpenExternal}/>;
+  } else if (!inited) {
     content = <div className="empty"><div className="ico spin-ico"><MiniIcon name="refresh" size={32}/></div><div className="t">正在初始化...</div><div className="s">正在读取平台与软件清单</div></div>;
   } else if (q) {
     content = searchResults.length
@@ -794,13 +857,16 @@ function App() {
               </div>
               <div className="sb-search">
                 <span className="search-symbol"><MiniIcon name="search" size={14}/></span>
-                <input placeholder="搜索工具..." value={query} onChange={e => setQuery(e.target.value)}/>
+                <input placeholder={section === 'catalog' ? '搜索商店软件…' : '搜索本机工具…'} value={query} onChange={e => setQuery(e.target.value)}/>
                 {query && <span className="clear" onClick={() => setQuery('')}><MiniIcon name="x" size={12}/></span>}
               </div>
               <div className="sb-scroll">
                 <div className="sb-section-label">商店</div>
+                <div className={`nav-item ${section === 'catalog' && !q ? 'active' : ''}`} onClick={() => { setSection('catalog'); setQuery(''); }}>
+                  <span className="ni-ico"><MiniIcon name="store" size={16}/></span><span className="ni-label">全部软件</span>
+                </div>
                 <div className={`nav-item ${section === 'featured' && !q ? 'active' : ''}`} onClick={() => { setSection('featured'); setQuery(''); }}>
-                  <span className="ni-ico"><MiniIcon name="store" size={16}/></span><span className="ni-label">精选</span>
+                  <span className="ni-ico"><MiniIcon name="store" size={16}/></span><span className="ni-label">本机工具</span>
                 </div>
                 {groups.map(g => (
                   <div key={g.key} className={`nav-item ${section === g.key && !q ? 'active' : ''}`} onClick={() => { setSection(g.key); setQuery(''); }}>

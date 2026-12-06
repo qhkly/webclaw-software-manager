@@ -7,6 +7,7 @@ use commands::platform::*;
 use commands::software::*;
 use commands::supervisor::*;
 use commands::wallet::read_desktop_wallet;
+use commands::store_catalog::read_store_catalog;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -39,6 +40,7 @@ pub fn run() {
             refresh_entitlements,
             get_cached_entitlements,
             read_desktop_wallet,
+            read_store_catalog,
         ])
         .setup(|_app| {
             #[cfg(target_os = "linux")]
