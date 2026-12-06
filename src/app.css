@@ -574,3 +574,7 @@ body { font-family: var(--font); background: #0d0d10; -webkit-font-smoothing: an
 .catalog-glyph { display:grid; place-items:center; width:46px; height:46px; flex-shrink:0; border-radius:10px; background:var(--surface-hover); font-weight:700; color:var(--text-2); }
 .catalog-product p { flex:1; font-size:13px; margin:0; color:var(--text-2); line-height:1.5; overflow-wrap:anywhere; }
 .catalog-product-bottom { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; font-size:12px; font-weight:600; }
+
+.catalog-local-icon { object-fit: contain; background: transparent; }
+.catalog-local-state { display:flex; flex-wrap:wrap; gap:6px 10px; color:var(--text-2); font-size:12px; }
+.catalog-product-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }

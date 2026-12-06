@@ -363,7 +363,7 @@ function CreditsPanel({ auth, onOpenExternal }) {
 }
 
 // Published Store products are independent of the machine's installable tool manifest.
-function PublicStoreCatalog({ query, onOpenExternal }) {
+function PublicStoreCatalog({ query, onOpenExternal, items, onInstall, onUpgrade, entitlementOf }) {
   const [state, setState] = React.useState({ status: 'loading', products: [] });
   const [attempt, setAttempt] = React.useState(0);
   const [category, setCategory] = React.useState('');
@@ -424,11 +424,34 @@ function PublicStoreCatalog({ query, onOpenExternal }) {
           {categories.map(key => <button key={key} className={category === key ? 'catalog-filter active' : 'catalog-filter'} onClick={() => setCategory(key)}>{categoryName(key)}</button>)}
           <span className="catalog-sub">{visible.length} {zh ? '个产品' : 'products'}</span>
         </div>
-        <div className="shelf-grid">{visible.map(product => <article className="catalog-product" key={product.slug}>
-          <div className="catalog-product-top"><span className="catalog-glyph">{String(product.icon || product.name).slice(0, 3)}</span><div><strong>{product.name}</strong><div className="catalog-sub">{categoryName(product.category)}</div></div></div>
-          <p>{product.tagline}</p>
-          <div className="catalog-product-bottom"><span>{priceText(product)}</span><button className="scan-btn" onClick={() => onOpenExternal('https://store.qhkly.com/' + (zh ? 'zh-cn' : 'en') + '/products/' + encodeURIComponent(product.slug), product.name)}>{zh ? '详情与获取' : 'View product'}</button></div>
-        </article>)}</div>
+        <div className="shelf-grid">{visible.map(product => {
+          const local = globalThis.resolveStoreLocalItem(product, items);
+          const action = globalThis.storeLocalAction(local);
+          const entitlement = entitlementOf({ store_slug: product.slug });
+          const labels = {
+            installed: zh ? '已安装' : 'Installed',
+            upgrade: zh ? '可更新' : 'Update available',
+            install: zh ? '可安装' : 'Available to install',
+            unsupported: zh ? '当前环境不支持' : 'Not supported here',
+            checking: zh ? '待检测' : 'Pending scan',
+            external: zh ? '官网获取' : 'Get from website',
+          };
+          return <article className="catalog-product" key={product.slug}>
+            <div className="catalog-product-top">{local?.iconUrl
+              ? <img className="catalog-glyph catalog-local-icon" src={local.iconUrl} alt=""/>
+              : <span className="catalog-glyph">{String(product.icon || product.name).slice(0, 3)}</span>}
+              <div><strong>{product.name}</strong><div className="catalog-sub">{categoryName(product.category)}</div></div></div>
+            <p>{product.tagline}</p>
+            <div className="catalog-local-state"><span>{labels[action]}</span>{local?.installed_version && <span>{local.installed_version}</span>}{entitlement && <span>{zh ? '已拥有权益' : 'Entitled'}</span>}</div>
+            <div className="catalog-product-bottom"><span>{priceText(product)}</span>
+              <div className="catalog-product-actions">
+                <button className="scan-btn" onClick={() => onOpenExternal('https://store.qhkly.com/' + (zh ? 'zh' : 'en') + '/products/' + encodeURIComponent(product.slug), product.name)}>{zh ? '详情与获取' : 'View product'}</button>
+                {action === 'install' && <button className="pill-btn" onClick={() => onInstall(local)}>{zh ? '安装' : 'Install'}</button>}
+                {action === 'upgrade' && <button className="pill-btn" onClick={() => onUpgrade(local)}>{zh ? '更新' : 'Update'}</button>}
+              </div>
+            </div>
+          </article>;
+        })}</div>
         {!visible.length && <div className="empty"><div className="t">{zh ? '没有找到相关软件' : 'No matching products'}</div></div>}
       </>}
   </section>;
@@ -812,7 +835,7 @@ function App() {
   const commonShelfProps = { selected, onSelect, onInstall, onUpgrade, onRecheck, onOpenExternal, entitlementOf };
   let content;
   if (section === 'catalog') {
-    content = <PublicStoreCatalog query={query} onOpenExternal={onOpenExternal}/>;
+    content = <PublicStoreCatalog query={query} onOpenExternal={onOpenExternal} items={items} onInstall={onInstall} onUpgrade={onUpgrade} entitlementOf={entitlementOf}/>;
   } else if (!inited) {
     content = <div className="empty"><div className="ico spin-ico"><MiniIcon name="refresh" size={32}/></div><div className="t">正在初始化...</div><div className="s">正在读取平台与软件清单</div></div>;
   } else if (q) {
