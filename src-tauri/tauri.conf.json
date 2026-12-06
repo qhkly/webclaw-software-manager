@@ -54,7 +54,7 @@
     },
     "resources": {
       "../software-manifest.json": "../software-manifest.json",
-      "../on-demand-icons/*.png": "../on-demand-icons/*.png"
+      "../on-demand-icons/*.png": "on-demand-icons"
     }
   }
 }

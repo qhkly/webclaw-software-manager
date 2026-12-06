@@ -119,3 +119,20 @@ test('legacy artifact is supported without removing the old package prematurely'
   assert.ok(script.indexOf('dpkg --compare-versions') < script.indexOf('sudo dpkg -r "$LEGACY_PKG_NAME"'));
   assert.ok(script.includes('[ "$ACTUAL_PKG" = "$PKG_NAME" ]'));
 });
+
+
+test('Tauri resource glob maps into a real directory without a wildcard in the destination', () => {
+  assert.equal(conf.bundle.resources['../on-demand-icons/*.png'], 'on-demand-icons');
+  for (const destination of Object.values(conf.bundle.resources)) {
+    assert.doesNotMatch(destination, /[*?<>|"]/);
+  }
+  const rust = readFileSync(join(ROOT, 'src-tauri', 'src', 'commands', 'software.rs'), 'utf8');
+  assert.ok(rust.includes('resource_dir.join("on-demand-icons").join(filename)'));
+});
+
+test('both Linux release jobs install xdg-utils for AppImage packaging', () => {
+  const workflow = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+  const linux = workflow.split(/(?=^  build-linux[^:]*:)/m).filter(s => /^  build-linux/.test(s));
+  assert.equal(linux.length, 2);
+  for (const job of linux) assert.match(job.split(/^  build-windows[^:]*:/m)[0], /\bxdg-utils\b/);
+});
