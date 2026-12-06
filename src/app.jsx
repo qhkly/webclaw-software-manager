@@ -381,7 +381,19 @@ function PublicStoreCatalog({ query, onOpenExternal }) {
     return () => { active = false; };
   }, [attempt, locale]);
   const categories = [...new Set(state.products.map(p => p.category))];
-  const categoryName = key => (zh ? GROUP_META[key]?.label : ({ ai: 'AI', dev: 'Development', social: 'Communication', media: 'Media', graphics: 'Design', network: 'Network', office: 'Productivity' })[key]) || key;
+  const categoryLabels = {
+    ai: ['AI 应用', 'AI applications'],
+    'dev-tools': ['开发工具', 'Developer tools'],
+    security: ['安全工具', 'Security'],
+    free: ['免费软件', 'Free software'],
+    dev: ['开发工具', 'Development'],
+    social: ['社交通讯', 'Communication'],
+    media: ['音视频工具', 'Media'],
+    graphics: ['图形设计', 'Design'],
+    network: ['网络工具', 'Network'],
+    office: ['办公效率', 'Productivity'],
+  };
+  const categoryName = key => categoryLabels[key]?.[zh ? 0 : 1] || key;
   const visible = state.products.filter(p => (!category || p.category === category) &&
     [p.name, p.tagline, p.slug, categoryName(p.category), ...(p.tags || [])].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const priceText = product => {
